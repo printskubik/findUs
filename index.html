@@ -22,7 +22,7 @@ h2{font-size:clamp(1.7rem,3.5vw,2.2rem);margin:0 0 8px;line-height:1.15;font-wei
 .brand{display:flex;align-items:center;text-decoration:none}.brand .mini{height:30px;width:auto;display:block}
 #menu{display:flex;gap:22px}#menu a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.95rem;opacity:.92}#menu a:hover{opacity:1;text-decoration:underline;text-underline-offset:6px}
 #burger{display:none;background:none;border:1.5px solid var(--ink);color:var(--ink);border-radius:8px;padding:5px 11px;font-size:1.2rem;cursor:pointer}
-@media(max-width:720px){#burger{display:block}#menu{display:none;position:absolute;top:64px;left:0;right:0;flex-direction:column;gap:0;background:var(--lb);padding:6px 18px 14px;border-top:1px solid rgba(10,37,64,.2)}#menu.open{display:flex}#menu a{padding:12px 0;border-bottom:1px solid rgba(10,37,64,.15)}}
+@media(max-width:720px){#burger{display:block}#menu{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;background:var(--lb);padding:6px 18px 14px;border-top:1px solid rgba(10,37,64,.2)}#menu.open{display:flex}#menu a{padding:12px 0;border-bottom:1px solid rgba(10,37,64,.15)}}
 .hero{background:var(--lb);color:var(--ink);padding:80px 0 72px;position:relative;overflow:hidden}
 .hero::before{content:"";position:absolute;right:-120px;top:-140px;width:460px;height:460px;border-radius:50%;background:rgba(255,255,255,.35)}
 .hero::after{content:"";position:absolute;left:-90px;bottom:-160px;width:340px;height:340px;border-radius:50%;background:rgba(0,119,182,.08)}
@@ -108,7 +108,55 @@ select,input[type=number],details{background:#fff}select,input[type=number]{bord
 .warn{color:#0077B6;font-weight:700}.price{color:#0077B6}
 footer{background:#fff;color:#0077B6;border-top:1px solid var(--line)}
 footer .mini .a,footer .mini .d{fill:#0077B6}
+
+/* ===== ANIMATIONS ===== */
+.btn{position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;top:0;left:-70%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:left .6s;pointer-events:none}
+.hero .btn:not(.ghost)::after,.alt .btn:not(.ghost)::after{background:linear-gradient(90deg,transparent,rgba(0,119,182,.22),transparent)}
+.alt .card .btn::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)}
+.btn:hover::after{left:130%}
+.nav{transition:box-shadow .3s}.nav .wrap{transition:height .3s}.brand .mini{transition:height .3s}
+.nav.scrolled{box-shadow:0 6px 22px rgba(0,60,100,.35)}.nav.scrolled .wrap{height:54px}.nav.scrolled .brand .mini{height:24px}
+.progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:40;background:#fff;transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+.floats{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.floats i{position:absolute;display:block;border:2px solid rgba(255,255,255,.35);border-radius:10px;animation:float 9s ease-in-out infinite}
+.floats i:nth-child(3n){background:rgba(255,255,255,.1);border-color:transparent}
+.floats i:nth-child(1){left:6%;top:18%;width:34px;height:34px;animation-duration:8s}
+.floats i:nth-child(2){left:44%;top:10%;width:20px;height:20px;animation-duration:11s;animation-delay:-3s}
+.floats i:nth-child(3){left:52%;top:78%;width:54px;height:54px;animation-duration:10s;animation-delay:-5s}
+.floats i:nth-child(4){left:91%;top:62%;width:28px;height:28px;animation-duration:7s;animation-delay:-2s}
+.floats i:nth-child(5){left:30%;top:88%;width:18px;height:18px;animation-duration:12s;animation-delay:-6s}
+.floats i:nth-child(6){left:78%;top:12%;width:40px;height:40px;animation-duration:9s;animation-delay:-1s}
+.floats i:nth-child(7){left:3%;top:70%;width:46px;height:46px;animation-duration:13s;animation-delay:-4s}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-26px) rotate(45deg)}}
+@keyframes up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) scale(1.08)}75%{transform:rotate(12deg) scale(1.08)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(0,119,182,.35)}100%{box-shadow:0 0 0 16px rgba(0,119,182,0)}}
+@keyframes pricepop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes fade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+ .hero h1{animation:up .8s .1s both}.hero p{animation:up .8s .25s both}.hero .cta{animation:up .8s .4s both}.hero .badges{animation:up .8s .55s both}
+ .hero-art svg{animation:bob 6s ease-in-out 3.6s infinite}
+ .drop{animation:ring 2.4s ease-out infinite}.drop:hover{animation:none}
+ .price.pop{animation:pricepop .45s}
+ details[open] p{animation:fade .35s}
+ .card:hover .ico{animation:wig .6s}
+ .anim .rv{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+ .anim .rv.in{opacity:1;transform:none}
+ .anim .rv.done{transition:transform .25s ease,box-shadow .25s ease;transition-delay:0s!important}
+ .anim .cards .rv:not(.in) .ico{transform:scale(.4)}
+ .anim .cards .rv.in .ico{transition:transform .6s cubic-bezier(.3,1.6,.5,1) .3s}
+ .anim .steps .rv:not(.in)::before{transform:scale(0)}
+ .anim .steps .rv.in::before{transform:scale(1);transition:transform .5s cubic-bezier(.3,1.6,.5,1) .35s}
+ .anim h2.rv::after{width:0;transition:width .8s .35s ease}
+ .anim h2.rv.in::after{width:56px}
+}
+h2::after{content:"";display:block;height:4px;width:56px;margin-top:8px;border-radius:4px;background:currentColor;opacity:.9}
+.cards .card:hover,.steps .card:hover,.two .card:hover{transform:translateY(-6px);box-shadow:0 14px 30px rgba(0,60,100,.22)}
+.card{transition:transform .25s ease,box-shadow .25s ease}
 </style></head><body>
+<div class="progress" id="prog"></div>
 
 <header class="nav"><div class="wrap">
 <a class="brand" href="#top" aria-label="Kubik3D home"><svg class="mini" viewBox="0 0 949 184" aria-hidden="true"><path class="a" d="M0.5 3.5L0 177.5L42 177.5L42 133.5L64.5 107L109.5 178L157 178L92 79.5L92 78L154.5 3.5L106 3.5L42.5 81L42 4Z"/><path class="a" d="M164 54.5L164 137.5L167 153.5L169.5 159.5L174 166.5L181.5 173.5L189 177.5L195.5 179.5L202.5 180.5L214.5 180L222.5 178L231.5 173.5L239.5 166.5L245.5 158L246 178L285 178L285.5 55L245.5 54.5L245.5 126L244.5 131.5L240.5 139.5L234.5 144.5L227.5 146.5L221.5 146.5L215.5 145L210 141.5L205.5 134.5L204 129L204 54.5Z"/><path class="a" d="M303 3.5L302.5 177.5L341.5 178L342.5 159L346.5 166L351 171L355.5 174.5L364 178.5L374.5 180.5L386.5 180L395 178L403 174.5L411 169L416 164L420.5 158L426.5 146L430 133L431 125.5L430.5 102.5L426.5 87L421.5 76.5L416.5 69.5L409.5 62.5L404.5 59L396.5 55L384 52L372.5 52L365 53.5L359.5 55.5L350 62L343 71L342.5 4ZM363.5 83.5L372.5 84L380 87.5L384.5 92L388 98L391 111L390.5 125L386.5 137L385 139.5L379.5 145L376 147L371 148.5L360 148L356 146.5L351.5 143.5L345 135.5L342.5 129.5L341 122.5L341 109.5L342.5 102.5L345 96.5L349 91L353 87.5L359 84.5Z"/><path class="a" d="M443.5 54.5L443.5 177.5L483 178L483.5 54.5ZM455 3L448 7L445.5 9.5L442.5 15L441.5 19L441.5 25L444.5 33L447.5 36.5L451 39L459.5 42L467.5 42L476 39L482 33.5L485 27L485.5 19.5L483 12L480.5 8.5L477.5 6L470 2.5L459.5 2Z"/><path class="a" d="M501 3.5L501 178L540.5 178L540.5 141.5L549.5 131L581.5 178L627 178L579.5 109L579.5 108L625 54.5L579 54.5L541 98.5L540.5 3.5Z"/><path class="a" d="M699.5 0.5L689.5 2.5L678.5 6.5L667.5 13L661.5 18L656 24.5L651 33L648 42.5L647 52L648 53L683 53L684.5 46L688 40L694.5 34.5L702 31.5L707.5 30.5L714.5 30.5L721.5 32L727 35L733 41.5L735.5 48L735.5 56.5L732.5 64L726.5 70L718 74L713 75L691 75L690.5 103.5L715 104L721.5 105.5L727.5 108L734 113L738 119L739.5 124.5L739.5 130.5L738.5 135L735 141L729.5 146L720.5 150L712.5 151L701 150L691.5 146L684.5 139L682 133.5L681.5 129L644 129L644 136L647 147.5L652.5 157.5L661.5 167L671 173.5L686 179.5L698 182L723.5 182L734 180L746 176L759 168.5L770 157.5L776 146.5L778 140L779 129L777.5 118L773 107.5L771 104.5L764.5 98L759.5 94.5L750.5 90.5L743.5 89L742 88L748 86L758.5 80L765 73.5L770 64.5L772 58L772 42L770 34.5L764.5 24L757 15.5L748 9L740 5L723 0.5Z"/><path class="a" d="M799.5 2.5L799 179.5L876.5 179.5L885.5 178L899 174L909.5 169L916.5 164.5L928.5 153.5L937.5 140.5L944 125L948 106L948.5 83L948 76L945.5 62.5L940 47L932.5 34L920.5 21L913 15.5L900.5 9L886 4.5L872.5 2.5ZM837.5 35L869.5 35.5L881.5 38L887.5 40.5L895.5 46L901 52L906.5 62L910 75.5L911 86.5L910.5 103.5L909 112L906 121.5L901 130.5L895.5 136.5L886.5 142.5L876 146L869 147L837 147Z"/></svg></a>
@@ -117,7 +165,7 @@ footer .mini .a,footer .mini .d{fill:#0077B6}
 </div></header>
 
 <main id="top">
-<div class="hero"><div class="wrap">
+<div class="hero"><div class="floats" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="wrap">
 <div>
 <h1>Precision 3D printing, <span>priced instantly</span></h1>
 <p>Upload your model, see your price instantly, and get durable, accurate parts printed in PLA, PLA+, PETG or TPU.</p>
@@ -312,6 +360,22 @@ d.ondragover=function(e){e.preventDefault()};d.ondrop=function(e){e.preventDefau
  if(still)render(DUR);else play();
  svg.addEventListener("click",function(){if(!still)play()});
  window.__logoRender=render;
+})();
+// ===== PAGE ANIMATIONS =====
+(function(){
+ var nav=document.querySelector(".nav"),prog=document.getElementById("prog"),tk=false;
+ function onScroll(){tk=false;var y=window.pageYOffset,h=document.documentElement.scrollHeight-window.innerHeight;nav.classList.toggle("scrolled",y>10);prog.style.transform="scaleX("+(h>0?Math.min(1,y/h):0)+")"}
+ window.addEventListener("scroll",function(){if(!tk){tk=true;requestAnimationFrame(onScroll)}},{passive:true});onScroll();
+ var pr=document.getElementById("price");
+ if(pr&&window.MutationObserver){new MutationObserver(function(){pr.classList.remove("pop");void pr.offsetWidth;pr.classList.add("pop")}).observe(pr,{childList:true,characterData:true,subtree:true})}
+ var rm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(rm||!("IntersectionObserver" in window))return;
+ var els=[].slice.call(document.querySelectorAll("main section h2,main section .lead,main section .card,main section details,main section .cta,main section .note"));
+ var count=new Map();
+ els.forEach(function(e){var p=e.parentNode,i=count.get(p)||0;count.set(p,i+1);e.style.transitionDelay=Math.min(i,6)*90+"ms";e.classList.add("rv")});
+ document.documentElement.classList.add("anim");
+ var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){var e=x.target;e.classList.add("in");io.unobserve(e);setTimeout(function(){e.classList.add("done")},1400)}})},{threshold:.12,rootMargin:"0px 0px -40px 0px"});
+ els.forEach(function(e){io.observe(e)});
 })();
 </script>
 </body></html>
