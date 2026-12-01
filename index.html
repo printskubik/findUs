@@ -155,6 +155,21 @@ footer .mini .a,footer .mini .d{fill:#0077B6}
 h2::after{content:"";display:block;height:4px;width:56px;margin-top:8px;border-radius:4px;background:currentColor;opacity:.9}
 .cards .card:hover,.steps .card:hover,.two .card:hover{transform:translateY(-6px);box-shadow:0 14px 30px rgba(0,60,100,.22)}
 .card{transition:transform .25s ease,box-shadow .25s ease}
+
+/* ===== 3D VIEWER ===== */
+.kview{padding:0;overflow:hidden;margin-bottom:16px;border:0}
+.kv-wrap{position:relative;height:clamp(300px,58vh,540px);background:#e9ecf1}
+.kv-wrap.drag{outline:3px dashed #0077B6;outline-offset:-8px}
+#kv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#kv:focus-visible{box-shadow:inset 0 0 0 3px #0077B6}
+.kv-btns{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
+.kv-btns button{border:1.5px solid #0077B6;background:#fff;color:#0077B6;border-radius:999px;padding:5px 12px;font:600 .78rem "Inter",system-ui,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.kv-btns button:hover{background:#0077B6;color:#fff}
+.kv-empty{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;color:#fff;background:rgba(0,119,182,.88);padding:14px 22px;border-radius:16px;font-weight:700;pointer-events:none;line-height:1.35;font-size:.95rem}
+.kv-empty small{font-weight:500;opacity:.9}
+.kv-hint{position:absolute;left:12px;bottom:10px;font-size:.76rem;color:#33506a;background:rgba(255,255,255,.85);padding:4px 10px;border-radius:99px;transition:opacity .6s;pointer-events:none}
+.kv-info{position:absolute;right:12px;bottom:10px;font-size:.76rem;font-weight:700;color:#0077B6;background:rgba(255,255,255,.9);padding:4px 10px;border-radius:99px;pointer-events:none}
+@media(max-width:560px){.kv-wrap{height:340px}.kv-btns{max-width:100%;left:10px;justify-content:flex-start}.kv-empty{top:56%;width:84%}.kv-hint{display:none}}
 </style></head><body>
 <div class="progress" id="prog"></div>
 
@@ -207,6 +222,13 @@ h2::after{content:"";display:block;height:4px;width:56px;margin-top:8px;border-r
 <section id="calculator" class="alt"><div class="wrap">
 <h2>3D printing price <span>calculator</span></h2>
 <p class="lead">Drop your model to see a price straight away. The file is measured in your browser and is not uploaded.</p>
+<div class="card kview"><div class="kv-wrap" id="kvbox">
+<canvas id="kv" tabindex="0" aria-label="3D preview of your model on the print bed. Drag to rotate, scroll to zoom."></canvas>
+<div class="kv-btns"><button type="button" data-kv="reset">Reset</button><button type="button" data-kv="top">Top</button><button type="button" data-kv="front">Front</button><button type="button" data-kv="side">Side</button><button type="button" data-kv="fit">Zoom to model</button></div>
+<div class="kv-empty" id="kvempty">Drop an STL, OBJ or STEP file here<br><small>to see it on the print bed</small></div>
+<div class="kv-hint" id="kvhint">Drag to rotate &middot; scroll or pinch to zoom &middot; right-drag to pan</div>
+<div class="kv-info" id="kvinfo"></div></div>
+<p class="note" id="kvfail" hidden style="padding:16px;margin:0">The 3D preview needs WebGL, which this browser does not have. The price calculator below still works.</p></div>
 <div class="grid">
 <div class="card">
 <div class="drop" id="drop"><b>Drop an STL, OBJ or STEP file here, or tap to choose</b><small>Sizes are read as millimetres. Measured on your device only.</small><input type="file" id="file" accept=".stl,.obj,.step,.stp"></div>
@@ -286,7 +308,7 @@ function parse(buf,name,pre){var t=pre||[];
   var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
   area+=.5*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
   [a,b,c].forEach(function(p){for(var k=0;k<3;k++){mn[k]=Math.min(mn[k],p[k]);mx[k]=Math.max(mx[k],p[k])}})}
- return{vol:Math.abs(vol),area:area,size:[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]]}}
+ return{vol:Math.abs(vol),area:area,size:[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]],tris:t}}
 function stepInfo(buf){var s=new TextDecoder().decode(buf),P={},re=/#(\d+)\s*=\s*CARTESIAN_POINT\s*\(\s*'[^']*'\s*,\s*\(([^)]*)\)\s*\)/g,m,k=/\.INCH\.|'INCH'|'inch'/.test(s)?25.4:(/\.MILLI\.\s*,\s*\.METRE\./.test(s)?1:(/SI_UNIT\(\s*\$\s*,\s*\.METRE\./.test(s)?1000:1));
  while((m=re.exec(s)))P[m[1]]=m[2].split(",").map(Number);
  var V=[],rv=/#\d+\s*=\s*VERTEX_POINT\s*\(\s*'[^']*'\s*,\s*#(\d+)\s*\)/g;
@@ -315,12 +337,172 @@ function calc(){
  var body="Hi Kubik3D team,%0D%0A%0D%0AI would like a quote.%0D%0AFile: "+encodeURIComponent(fileName||"(none, weight typed)")+"%0D%0AMaterial: "+ms.value+"%0D%0AQuality: "+$("q").selectedOptions[0].text+"%0D%0AInfill: "+$("inf").selectedOptions[0].text+"%0D%0AQuantity: "+qty+"%0D%0AHandover: "+$("ship").selectedOptions[0].text+"%0D%0AEstimate: "+encodeURIComponent(fmt(total)+(del?" + delivery fee":""))+"%0D%0A%0D%0A(I will attach my model file to this email.)";
  var a=$("send");a.href="mailto:"+RATE.email+"?subject="+encodeURIComponent("3D print quote request")+"&body="+body;a.style.cssText=""}
 function load(f){if(!f)return;fileName=f.name;var r=new FileReader();r.onload=function(){var fin=function(m){
- if(!m){M=null;$("stats").hidden=true;$("warn").textContent="We could not read that file. Try STL, OBJ or STEP, or type the weight below.";calc();return}
- M=m;var st=$("stats");st.hidden=false;st.innerHTML="<div>Size<b>"+m.size.map(function(x){return x.toFixed(0)}).join(" × ")+" mm</b></div><div>Volume<b>"+(m.step?"n/a":(m.vol/1000).toFixed(1)+" cm³")+"</b></div><div>File<b>"+f.name.slice(0,14)+"</b></div>";calc()};if(/\.(step|stp)$/i.test(f.name)){$("warn").textContent="Reading STEP file…";stepMesh(r.result).then(function(t){fin(parse(null,f.name,t))},function(){fin(stepInfo(r.result))})}else fin(parse(r.result,f.name))};r.readAsArrayBuffer(f)}
+ if(!m){M=null;if(window.KView)KView.clear();$("stats").hidden=true;$("warn").textContent="We could not read that file. Try STL, OBJ or STEP, or type the weight below.";calc();return}
+ M=m;if(window.KView)KView.setModel(m);var st=$("stats");st.hidden=false;st.innerHTML="<div>Size<b>"+m.size.map(function(x){return x.toFixed(0)}).join(" × ")+" mm</b></div><div>Volume<b>"+(m.step?"n/a":(m.vol/1000).toFixed(1)+" cm³")+"</b></div><div>File<b>"+f.name.slice(0,14)+"</b></div>";calc()};if(/\.(step|stp)$/i.test(f.name)){$("warn").textContent="Reading STEP file…";stepMesh(r.result).then(function(t){fin(parse(null,f.name,t))},function(){fin(stepInfo(r.result))})}else fin(parse(r.result,f.name))};r.readAsArrayBuffer(f)}
 $("file").onchange=function(e){load(e.target.files[0])};
 var d=$("drop");d.onclick=function(){$("file").click()};
 d.ondragover=function(e){e.preventDefault()};d.ondrop=function(e){e.preventDefault();load(e.dataTransfer.files[0])};
 ["mat","q","inf","qty","wt","ship"].forEach(function(i){$(i).oninput=calc;$(i).onchange=calc});
+
+// ===== 3D PRINT-BED VIEWER (no libraries, plain WebGL) =====
+(function(){
+ var cv=document.getElementById("kv"),box=document.getElementById("kvbox");
+ var none={setModel:function(){},clear:function(){}};
+ if(!cv){window.KView=none;return}
+ var gl=null;try{var o={antialias:true,stencil:true,alpha:false};gl=cv.getContext("webgl",o)||cv.getContext("experimental-webgl",o)}catch(e){}
+ if(!gl){document.getElementById("kvfail").hidden=false;box.hidden=true;window.KView=none;return}
+ var BX=RATE.build[0],BY=RATE.build[1],BZ=RATE.build[2];
+ /* ---- tiny matrix helpers (column-major) ---- */
+ function persp(f,a,n,fa){var t=1/Math.tan(f/2),m=new Float32Array(16);m[0]=t/a;m[5]=t;m[10]=(fa+n)/(n-fa);m[11]=-1;m[14]=2*fa*n/(n-fa);return m}
+ function look(e,c){var zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],l=Math.hypot(zx,zy,zz);zx/=l;zy/=l;zz/=l;
+  var xx=-zy,xy=zx,xz=0;l=Math.hypot(xx,xy)||1;xx/=l;xy/=l;
+  var yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1])}
+ function mul(a,b){var r=new Float32Array(16);for(var c=0;c<4;c++)for(var i=0;i<4;i++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+i]*b[c*4+k];r[c*4+i]=s}return r}
+ /* ---- shaders ---- */
+ function prog(vs,fs){function sh(t,s){var h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);return h}
+  var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);return p}
+ var flat=prog("attribute vec3 aP;uniform mat4 uM;void main(){gl_Position=uM*vec4(aP,1.);}","precision mediump float;uniform vec4 uC;void main(){gl_FragColor=uC;}");
+ var lit=prog("attribute vec3 aP;attribute vec3 aN;uniform mat4 uM;uniform mat4 uV;varying vec3 vN;void main(){vN=mat3(uV)*aN;gl_Position=uM*vec4(aP,1.);}",
+  "precision mediump float;uniform vec3 uC;varying vec3 vN;void main(){vec3 n=normalize(vN);if(n.z<0.)n=-n;vec3 L=normalize(vec3(.35,.55,.75));float d=max(dot(n,L),0.);float h=.5+.5*n.y;vec3 H=normalize(L+vec3(0.,0.,1.));float s=pow(max(dot(n,H),0.),28.)*.22;gl_FragColor=vec4(uC*(.34+.5*d+.16*h)+s,1.);}");
+ var edge=prog("attribute vec3 aP;attribute vec3 aN;uniform mat4 uM;uniform mat4 uV;uniform mat4 uP;uniform vec2 uPx;void main(){vec4 c=uM*vec4(aP,1.);vec2 d=(uP*vec4(mat3(uV)*aN,0.)).xy;float l=length(d);if(l>0.0001)d/=l;c.xy+=d*uPx*c.w;gl_Position=c;}","precision mediump float;uniform vec4 uC;void main(){gl_FragColor=uC;}");
+ function buf(a){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b:b,n:a.length/3}}
+ /* ---- bed geometry ---- */
+ var R=12,TH=7;
+ function inset(c,len){if(c<R){var q=R-c;return R-Math.sqrt(Math.max(0,R*R-q*q))}if(c>len-R){var q2=c-(len-R);return R-Math.sqrt(Math.max(0,R*R-q2*q2))}return 0}
+ var pts=[];[[BX-R,BY-R,0],[R,BY-R,Math.PI/2],[R,R,Math.PI],[BX-R,R,Math.PI*1.5]].forEach(function(c){for(var i=0;i<=8;i++){var a=c[2]+i/8*Math.PI/2;pts.push([c[0]+R*Math.cos(a),c[1]+R*Math.sin(a)])}});
+ var top=[],side=[];for(var i=0;i<pts.length;i++){var a=pts[i],b=pts[(i+1)%pts.length];top.push(BX/2,BY/2,0,a[0],a[1],0,b[0],b[1],0);side.push(a[0],a[1],0,b[0],b[1],0,b[0],b[1],-TH,a[0],a[1],0,b[0],b[1],-TH,a[0],a[1],-TH)}
+ var bedTop=buf(top),bedSide=buf(side),gMin=[],gMaj=[];
+ for(var x=10;x<BX;x+=10){var d=inset(x,BX),t=(x%50===0)?gMaj:gMin;t.push(x,d,.06,x,BY-d,.06)}
+ for(var y=10;y<BY;y+=10){var d2=inset(y,BY),t2=(y%50===0)?gMaj:gMin;t2.push(d2,y,.06,BX-d2,y,.06)}
+ var gridMin=buf(gMin),gridMaj=buf(gMaj);
+ function bx3(x0,y0,z0,x1,y1,z1){var v=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],f=[[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,5,1],[0,4,5],[1,6,2],[1,5,6],[2,7,3],[2,6,7],[3,4,0],[3,7,4]],o=[];f.forEach(function(q){q.forEach(function(i){o.push(v[i][0],v[i][1],v[i][2])})});return o}
+ function pyr(c,d,u,v,w,len){var tip=[c[0]+d[0]*len,c[1]+d[1]*len,c[2]+d[2]*len],k=[[1,1],[-1,1],[-1,-1],[1,-1]].map(function(s){return[c[0]+u[0]*w*s[0]+v[0]*w*s[1],c[1]+u[1]*w*s[0]+v[1]*w*s[1],c[2]+u[2]*w*s[0]+v[2]*w*s[1]]}),o=[];for(var i=0;i<4;i++){var a=k[i],b=k[(i+1)%4];o.push(a[0],a[1],a[2],b[0],b[1],b[2],tip[0],tip[1],tip[2])}return o}
+ var L=40,axX=buf(bx3(0,-.8,0,L,.8,1.6).concat(pyr([L,0,.8],[1,0,0],[0,1,0],[0,0,1],3,9))),
+  axY=buf(bx3(-.8,0,0,.8,L,1.6).concat(pyr([0,L,.8],[0,1,0],[1,0,0],[0,0,1],3,9))),
+  axZ=buf(bx3(-.8,-.8,0,.8,.8,L).concat(pyr([0,0,L],[0,0,1],[1,0,0],[0,1,0],3,9)));
+ var corner=buf(bx3(0,0,-.02,28,28,.04).concat([]));
+ /* ---- model ---- */
+ var mdl=null,brk=null,over=false,sizeTxt="";
+ function build(T){
+  var n=T.length,nt=n/3|0;if(nt<1)return null;
+  var mn=[1e18,1e18,1e18],mx=[-1e18,-1e18,-1e18],i,k;
+  for(i=0;i<n;i++){var p=T[i];if(!p)return null;for(k=0;k<3;k++){if(p[k]<mn[k])mn[k]=p[k];if(p[k]>mx[k])mx[k]=p[k]}}
+  var sz=[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]],ox=BX/2-(mn[0]+mx[0])/2,oy=BY/2-(mn[1]+mx[1])/2,oz=-mn[2];
+  var P=new Float32Array(n*3);for(i=0;i<n;i++){P[i*3]=T[i][0]+ox;P[i*3+1]=T[i][1]+oy;P[i*3+2]=T[i][2]+oz}
+  var FN=new Float32Array(nt*3),sv=0;
+  for(i=0;i<nt;i++){var a=i*9,ux=P[a+3]-P[a],uy=P[a+4]-P[a+1],uz=P[a+5]-P[a+2],vx=P[a+6]-P[a],vy=P[a+7]-P[a+1],vz=P[a+8]-P[a+2];
+   FN[i*3]=uy*vz-uz*vy;FN[i*3+1]=uz*vx-ux*vz;FN[i*3+2]=ux*vy-uy*vx;
+   sv+=P[a]*(P[a+4]*P[a+8]-P[a+5]*P[a+7])-P[a+1]*(P[a+3]*P[a+8]-P[a+5]*P[a+6])+P[a+2]*(P[a+3]*P[a+7]-P[a+4]*P[a+6])}
+  var sg=sv<0?-1:1,N=new Float32Array(n*3),NO=new Float32Array(n*3);
+  var smooth=nt<=250000;
+  if(smooth){
+   var map=new Map(),vid=new Int32Array(n),nv=0,sc=100/Math.max(1,Math.max(sz[0],sz[1],sz[2])/100);sc=100;
+   for(i=0;i<n;i++){var h=((Math.round(P[i*3]*sc)*73856093)^(Math.round(P[i*3+1]*sc)*19349663)^(Math.round(P[i*3+2]*sc)*83492791))|0,id=map.get(h);if(id===undefined){id=nv++;map.set(h,id)}vid[i]=id}
+   var cnt=new Int32Array(nv+1);for(i=0;i<n;i++)cnt[vid[i]+1]++;for(i=0;i<nv;i++)cnt[i+1]+=cnt[i];
+   var fill=cnt.slice(0,nv),inc=new Int32Array(n);for(i=0;i<n;i++)inc[fill[vid[i]]++]=(i/3)|0;
+   var UN=new Float32Array(nt*3);for(i=0;i<nt;i++){var l=Math.hypot(FN[i*3],FN[i*3+1],FN[i*3+2])||1;UN[i*3]=FN[i*3]/l;UN[i*3+1]=FN[i*3+1]/l;UN[i*3+2]=FN[i*3+2]/l}
+   var AV=new Float32Array(nv*3);for(i=0;i<n;i++){var f=(i/3)|0,v=vid[i]*3;AV[v]+=FN[f*3];AV[v+1]+=FN[f*3+1];AV[v+2]+=FN[f*3+2]}
+   for(i=0;i<n;i++){var f0=(i/3)|0,v0=vid[i],sx=0,sy=0,sz2=0;
+    for(var q=cnt[v0];q<cnt[v0+1];q++){var g=inc[q];if(UN[g*3]*UN[f0*3]+UN[g*3+1]*UN[f0*3+1]+UN[g*3+2]*UN[f0*3+2]>.72){sx+=FN[g*3];sy+=FN[g*3+1];sz2+=FN[g*3+2]}}
+    var l2=Math.hypot(sx,sy,sz2)||1;N[i*3]=sg*sx/l2;N[i*3+1]=sg*sy/l2;N[i*3+2]=sg*sz2/l2;
+    var l3=Math.hypot(AV[v0*3],AV[v0*3+1],AV[v0*3+2])||1;NO[i*3]=sg*AV[v0*3]/l3;NO[i*3+1]=sg*AV[v0*3+1]/l3;NO[i*3+2]=sg*AV[v0*3+2]/l3}
+  }else{
+   for(i=0;i<n;i++){var f1=(i/3)|0,l4=Math.hypot(FN[f1*3],FN[f1*3+1],FN[f1*3+2])||1;N[i*3]=NO[i*3]=sg*FN[f1*3]/l4;N[i*3+1]=NO[i*3+1]=sg*FN[f1*3+1]/l4;N[i*3+2]=NO[i*3+2]=sg*FN[f1*3+2]/l4}
+  }
+  function mk(a){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b}
+  return{p:mk(P),n:mk(N),no:mk(NO),cnt:n,size:sz}}
+ function freeModel(){if(!mdl)return;gl.deleteBuffer(mdl.p);gl.deleteBuffer(mdl.n);gl.deleteBuffer(mdl.no);mdl=null;brk=null}
+ function brackets(sz){var x0=BX/2-sz[0]/2-2,x1=BX/2+sz[0]/2+2,y0=BY/2-sz[1]/2-2,y1=BY/2+sz[1]/2+2,z0=0,z1=sz[2]+2,a=[];
+  var lx=Math.max(4,sz[0]*.22),ly=Math.max(4,sz[1]*.22),lz=Math.max(4,sz[2]*.22);
+  [x0,x1].forEach(function(x,ix){[y0,y1].forEach(function(y,iy){[z0,z1].forEach(function(z,iz){var dx=ix?-1:1,dy=iy?-1:1,dz=iz?-1:1;a.push(x,y,z,x+dx*lx,y,z,x,y,z,x,y+dy*ly,z,x,y,z,x,y,z+dz*lz)})})});return buf(a)}
+ /* ---- camera ---- */
+ var DEF={az:-.75,el:.62,dist:Math.max(BX,BY)*1.55,tx:BX/2,ty:BY/2,tz:0},cam={az:DEF.az,el:DEF.el,dist:DEF.dist,tx:DEF.tx,ty:DEF.ty,tz:DEF.tz},tw=null,dirty=false,Vm,Pm,W=1,H=1,DPR=1;
+ var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+ function go(t){stopTw();if(reduce){for(var k in t)cam[k]=t[k];need();return}
+  var from={};for(var k2 in t)from[k2]=cam[k2];
+  if(t.az!==undefined){var d=t.az-from.az;d=Math.atan2(Math.sin(d),Math.cos(d));t.az=from.az+d}
+  var t0=0;tw=requestAnimationFrame(function f(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/650),e=ease(p);for(var k3 in t)cam[k3]=from[k3]+(t[k3]-from[k3])*e;draw();if(p<1)tw=requestAnimationFrame(f);else tw=null})}
+ function stopTw(){if(tw){cancelAnimationFrame(tw);tw=null}}
+ function need(){if(!dirty){dirty=true;requestAnimationFrame(draw)}}
+ function size(){var r=cv.getBoundingClientRect();DPR=Math.min(window.devicePixelRatio||1,2);var w=Math.max(2,Math.round(r.width*DPR)),h=Math.max(2,Math.round(r.height*DPR));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}W=w;H=h}
+ function setA(p,name,size_,off){var l=gl.getAttribLocation(p,name);if(l<0)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0)}
+ function drawFlat(o,mode,c,M){gl.useProgram(flat);gl.bindBuffer(gl.ARRAY_BUFFER,o.b);setA(flat,"aP");gl.uniformMatrix4fv(gl.getUniformLocation(flat,"uM"),false,M);gl.uniform4fv(gl.getUniformLocation(flat,"uC"),c);gl.drawArrays(mode,0,o.n)}
+ function draw(){
+  dirty=false;size();gl.viewport(0,0,W,H);
+  gl.clearColor(.914,.925,.945,1);gl.clearStencil(0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+  var ce=Math.cos(cam.el),eye=[cam.tx+cam.dist*ce*Math.cos(cam.az),cam.ty+cam.dist*ce*Math.sin(cam.az),cam.tz+cam.dist*Math.sin(cam.el)];
+  Vm=look(eye,[cam.tx,cam.ty,cam.tz]);Pm=persp(.62,W/H,Math.max(1,cam.dist*.04),cam.dist*8+3000);var M=mul(Pm,Vm);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
+  drawFlat(bedSide,gl.TRIANGLES,[.17,.19,.19,1],M);drawFlat(bedTop,gl.TRIANGLES,[.255,.272,.268,1],M);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  drawFlat(gridMin,gl.LINES,[1,1,1,.17],M);drawFlat(gridMaj,gl.LINES,[1,1,1,.34],M);gl.disable(gl.BLEND);
+  drawFlat(axX,gl.TRIANGLES,[.78,.07,.09,1],M);drawFlat(axY,gl.TRIANGLES,[.08,.68,.13,1],M);drawFlat(axZ,gl.TRIANGLES,[.08,.08,.72,1],M);
+  if(mdl){
+   gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.ALWAYS,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
+   gl.useProgram(lit);gl.bindBuffer(gl.ARRAY_BUFFER,mdl.p);setA(lit,"aP");gl.bindBuffer(gl.ARRAY_BUFFER,mdl.n);setA(lit,"aN");
+   gl.uniformMatrix4fv(gl.getUniformLocation(lit,"uM"),false,M);gl.uniformMatrix4fv(gl.getUniformLocation(lit,"uV"),false,Vm);gl.uniform3fv(gl.getUniformLocation(lit,"uC"),[.04,.6,.25]);
+   gl.drawArrays(gl.TRIANGLES,0,mdl.cnt);
+   gl.stencilFunc(gl.NOTEQUAL,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);gl.disable(gl.DEPTH_TEST);
+   gl.useProgram(edge);gl.bindBuffer(gl.ARRAY_BUFFER,mdl.p);setA(edge,"aP");gl.bindBuffer(gl.ARRAY_BUFFER,mdl.no);setA(edge,"aN");
+   gl.uniformMatrix4fv(gl.getUniformLocation(edge,"uM"),false,M);gl.uniformMatrix4fv(gl.getUniformLocation(edge,"uV"),false,Vm);gl.uniformMatrix4fv(gl.getUniformLocation(edge,"uP"),false,Pm);
+   var th=2.4*DPR;gl.uniform2f(gl.getUniformLocation(edge,"uPx"),2*th/W,2*th/H);gl.uniform4fv(gl.getUniformLocation(edge,"uC"),over?[1,.36,.2,1]:[1,1,1,1]);
+   gl.drawArrays(gl.TRIANGLES,0,mdl.cnt);
+   gl.disable(gl.STENCIL_TEST);gl.enable(gl.DEPTH_TEST);
+   if(brk)drawFlat(brk,gl.LINES,over?[1,.36,.2,1]:[1,1,1,.95],M);
+  }
+ }
+ /* ---- interaction ---- */
+ var ptr=new Map(),last=null;
+ function pan(dx,dy){var s=cam.dist*Math.tan(.31)*2/Math.max(1,cv.clientHeight),r=[Vm[0],Vm[4],Vm[8]],u=[Vm[1],Vm[5],Vm[9]];
+  cam.tx=Math.max(-BX*.4,Math.min(BX*1.4,cam.tx-(r[0]*dx-u[0]*dy)*s));cam.ty=Math.max(-BY*.4,Math.min(BY*1.4,cam.ty-(r[1]*dx-u[1]*dy)*s));cam.tz=Math.max(-20,Math.min(BZ*1.2,cam.tz-(r[2]*dx-u[2]*dy)*s))}
+ function zoom(f){cam.dist=Math.max(25,Math.min(2000,cam.dist*f))}
+ cv.addEventListener("pointerdown",function(e){stopTw();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,s:e.shiftKey||e.ctrlKey||e.metaKey});last=null;cv.style.cursor="grabbing";hint()});
+ cv.addEventListener("pointermove",function(e){var p=ptr.get(e.pointerId);if(!p)return;var dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(ptr.size===1){if(p.b===2||p.s||p.b===1)pan(dx,dy);else{cam.az-=dx*.008;cam.el=Math.max(.02,Math.min(1.55,cam.el+dy*.008))}}
+  else if(ptr.size===2){var ids=[...ptr.keys()],o=ptr.get(ids[0]===e.pointerId?ids[1]:ids[0]),d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(d1>0&&d0>0)zoom(d0/d1);pan(dx/2,dy/2)}
+  p.x=e.clientX;p.y=e.clientY;need()});
+ function up(e){ptr.delete(e.pointerId);if(!ptr.size)cv.style.cursor="grab"}
+ cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+ cv.addEventListener("wheel",function(e){e.preventDefault();stopTw();zoom(Math.exp(e.deltaY*(e.deltaMode?.05:.0015)));need();hint()},{passive:false});
+ cv.addEventListener("contextmenu",function(e){e.preventDefault()});
+ cv.addEventListener("dblclick",function(){home()});
+ cv.addEventListener("keydown",function(e){var k=e.key;if(k==="ArrowLeft")cam.az+=.1;else if(k==="ArrowRight")cam.az-=.1;else if(k==="ArrowUp")cam.el=Math.min(1.55,cam.el+.08);else if(k==="ArrowDown")cam.el=Math.max(.02,cam.el-.08);else if(k==="+"||k==="=")zoom(.85);else if(k==="-")zoom(1.18);else return;e.preventDefault();need()});
+ var hid=false;function hint(){if(!hid){hid=true;var h=document.getElementById("kvhint");if(h)h.style.opacity=0}}
+ function home(){go({az:DEF.az,el:DEF.el,dist:DEF.dist,tx:DEF.tx,ty:DEF.ty,tz:DEF.tz})}
+ function fit(){var s=mdl?mdl.size:[0,0,0],m=Math.max(s[0],s[1],s[2]);if(!mdl)return home();go({tx:BX/2,ty:BY/2,tz:s[2]/2,dist:Math.max(70,Math.min(DEF.dist,m*2.6)),az:cam.az,el:cam.el})}
+ [].forEach.call(document.querySelectorAll("[data-kv]"),function(b){b.onclick=function(){var v=b.getAttribute("data-kv");
+  if(v==="reset")home();else if(v==="fit")fit();
+  else if(v==="top")go({az:-Math.PI/2,el:1.55,tx:cam.tx,ty:cam.ty,tz:cam.tz,dist:cam.dist});
+  else if(v==="front")go({az:-Math.PI/2,el:.04,tx:cam.tx,ty:cam.ty,tz:cam.tz,dist:cam.dist});
+  else if(v==="side")go({az:0,el:.04,tx:cam.tx,ty:cam.ty,tz:cam.tz,dist:cam.dist});hint()}});
+ if(window.ResizeObserver)new ResizeObserver(function(){need()}).observe(cv);else window.addEventListener("resize",need);
+ cv.addEventListener("webglcontextlost",function(e){e.preventDefault()});
+ cv.addEventListener("webglcontextrestored",function(){location.reload()});
+ /* ---- public ---- */
+ var info=document.getElementById("kvinfo"),empty=document.getElementById("kvempty");
+ function label(t){if(info)info.textContent=t}
+ label("Print bed "+BX+" × "+BY+" mm");
+ window.KView={
+  setModel:function(m){freeModel();
+   if(!m||!m.tris){label("Print bed "+BX+" × "+BY+" mm"+(m&&m.step?" · preview not available for this STEP file":""));if(empty)empty.style.display=m?"none":"";need();return}
+   var T=m.tris;m.tris=null;
+   setTimeout(function(){var b=null;try{b=build(T)}catch(e){b=null}T=null;
+    if(!b){label("Print bed "+BX+" × "+BY+" mm · preview not available");need();return}
+    mdl=b;var s=b.size;over=(function(){var a=s.slice().sort(function(x,y){return y-x}),c=[BX,BY,BZ].sort(function(x,y){return y-x});return a[0]>c[0]||a[1]>c[1]||a[2]>c[2]})();
+    brk=brackets(s);if(empty)empty.style.display="none";
+    label("Model "+s.map(function(v){return v.toFixed(0)}).join(" × ")+" mm"+(over?" · larger than the print bed":""));
+    need();fit()},30)},
+  clear:function(){freeModel();label("Print bed "+BX+" × "+BY+" mm");if(empty)empty.style.display="";need()}
+ };
+ /* drop a file straight onto the viewer */
+ if(box){box.addEventListener("dragover",function(e){e.preventDefault();box.classList.add("drag")});box.addEventListener("dragleave",function(){box.classList.remove("drag")});
+  box.addEventListener("drop",function(e){e.preventDefault();box.classList.remove("drag");if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])})}
+ need();
+})();
 
 // ===== SITE EXTRAS =====
 (function(){
