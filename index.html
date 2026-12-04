@@ -299,6 +299,19 @@ footer .mini .a,footer .mini .d{fill:#fff}
 @media(max-width:560px){.kv-layers{top:132px;bottom:40px;width:56px}}
 #kv.laying{cursor:crosshair}
 #kvlay{opacity:0;transition:opacity .25s;background:#0077B6;color:#fff;font-weight:700}
+
+/* ===== WHATSAPP PHONE FIELD ===== */
+.phone{display:flex;align-items:stretch;border:2px solid var(--o);border-radius:12px;background:#fff;overflow:hidden}
+.phone:focus-within{outline:3px solid var(--lime);outline-offset:1px}
+.phone.bad{border-color:#c2410c}
+.cc{position:relative;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 0 12px;border-right:2px solid var(--line);background:var(--sky2);font-weight:700;white-space:nowrap;cursor:pointer}
+.cc .fl{font-size:1.25rem;line-height:1}.cc .cd{color:var(--ink)}.cc .ar{font-size:.6rem;color:var(--o)}
+.cc select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;font-size:16px}
+.phone input[type=tel]{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding:11px 12px;color:var(--ink);font:inherit;letter-spacing:.02em}
+.phone input[type=tel]:focus{outline:none}
+.req{color:#c2410c;font-weight:900}.reqt{color:var(--mut);font-weight:600;font-size:.8rem}
+#sendHint{text-align:center;font-weight:600}#sendHint.ok{color:#15803d}
+.phone-msg{font-size:.82rem;margin-top:6px;color:var(--mut)}.phone-msg.err{color:#c2410c;font-weight:600}
 </style></head><body>
 <div class="progress" id="prog"></div>
 <div class="gutter gl" id="gl" aria-hidden="true"><i class="dr d1"></i><i class="dr d2"></i><i class="dr d3"></i></div>
@@ -359,14 +372,14 @@ footer .mini .a,footer .mini .d{fill:#fff}
 <canvas id="kv" tabindex="0" aria-label="3D preview of your model on the print bed. Drag to rotate, scroll to zoom."></canvas>
 <div class="kv-btns"><button type="button" data-kv="reset">Reset</button><button type="button" data-kv="top">Top</button><button type="button" data-kv="front">Front</button><button type="button" data-kv="side">Side</button><button type="button" data-kv="fit">Zoom to model</button><button type="button" data-kv="lay" id="kvLayBtn" aria-pressed="false">Lay on face</button><button type="button" data-kv="unlay">Reset orientation</button><button type="button" data-kv="layers" id="kvLayersBtn" aria-pressed="false">Layers</button></div>
 <div class="kv-layers" id="kvLayers" hidden><b id="kvLayTxt">Layer 1 / 1</b><button type="button" id="kvLUp" aria-label="Next layer up">&#9650;</button><span class="t">Top</span><input type="range" id="kvLayR" min="1" max="1" value="1" step="1" aria-label="Layer, from the bed (bottom) to the top"><span class="t">Bed</span><button type="button" id="kvLDn" aria-label="Previous layer down">&#9660;</button><button type="button" id="kvPlay" aria-label="Play from bed to top">&#9654;</button></div>
-<div class="kv-empty" id="kvempty">Drop an STL, OBJ or STEP file here<br><small>to see it on the print bed</small></div>
+<div class="kv-empty" id="kvempty">Your model will appear here<br><small>Add your file in the upload box below</small></div>
 <div class="kv-hint" id="kvlay" style="opacity:0">Click a face to lay it on the bed &middot; Esc to cancel</div>
 <div class="kv-hint" id="kvhint">Drag to rotate &middot; scroll or pinch to zoom &middot; right-drag to pan</div>
 <div class="kv-info" id="kvinfo"></div></div>
 <p class="note" id="kvfail" hidden style="padding:16px;margin:0">The 3D preview needs WebGL, which this browser does not have. The price calculator below still works.</p></div>
 <div class="grid">
 <div class="card">
-<div class="drop" id="drop"><b>Drop an STL, OBJ or STEP file here, or tap to choose</b><small>Sizes are read as millimetres. Measured on your device only.</small><input type="file" id="file" accept=".stl,.obj,.step,.stp"></div>
+<div class="drop" id="drop"><b>Drop your STL, OBJ or STEP file here, or tap to choose</b><small>Sizes are read as millimetres. Measured on your device only.</small><input type="file" id="file" accept=".stl,.obj,.step,.stp"></div>
 <div class="stats" id="stats" hidden></div>
 <div class="warn" id="warn"></div>
 <div class="row">
@@ -380,13 +393,17 @@ footer .mini .a,footer .mini .d{fill:#fff}
 <label for="wt">Know the weight? Type it in grams (optional)</label>
 <input type="number" id="wt" min="0" placeholder="Overrides the estimate and ignores infill">
 <label for="ship">Pickup or delivery</label><select id="ship"><option value="pickup">Pickup (no fee)</option><option value="delivery">Delivery (delivery fee extra)</option></select>
+<label for="wa">WhatsApp number <span class="req" title="Required">*</span> <span class="reqt">(required)</span></label>
+<div class="phone" id="phone"><div class="cc"><span class="fl" id="ccFl">&#127473;&#127472;</span><span class="cd" id="ccCd">+94</span><span class="ar">&#9660;</span><select id="cc" aria-label="Country code"></select></div><input type="tel" id="wa" required aria-required="true" inputmode="tel" autocomplete="tel-national" placeholder="77 123 4567" maxlength="16" aria-describedby="waMsg"></div>
+<div class="phone-msg" id="waMsg">Required. We will confirm your quote on WhatsApp.</div>
 </div>
 <div class="card">
 <b>Live estimate</b>
 <div class="price" id="price">No price yet</div>
 <table class="lines" id="lines"></table>
 <div class="note" id="note">Load a file or type a weight to see a price.</div>
-<a class="btn" id="send" href="#" style="opacity:.4;pointer-events:none">Send to Kubik3D for a confirmed quote</a>
+<a class="btn" id="send" href="#" style="opacity:.4;pointer-events:none" aria-disabled="true">Send to Kubik3D for a confirmed quote</a>
+<div class="note" id="sendHint">&#128274; Add your 3D model and WhatsApp number to unlock this button.</div>
 </div></div>
 <div class="card slicer" id="slicer">
 <div class="sl-top"><div><div class="sl-title">Slice report</div><div class="note" style="margin:2px 0 0">Your model is sliced in the browser into walls, top and bottom skins and infill, the same way Bambu Studio builds a print.</div></div><span class="chip">Estimate</span></div>
@@ -437,7 +454,7 @@ footer .mini .a,footer .mini .d{fill:#fff}
 // ===== SITE SETTINGS (edit these) =====
 var CONTACT={email:"printskubik@gmail.com",whatsapp:"94768776146"}; // e.g. email:"you@example.com", whatsapp:"94771234567" (country code, no + or spaces)
 // ===== RATE CARD (edit these) =====
-var RATE={currency:"Rs",minGrams:25,get email(){return CONTACT.email},machinePerHr:0,setup:0,minCharge:0,
+var RATE={currency:"Rs",minGrams:15,get email(){return CONTACT.email},machinePerHr:0,setup:0,minCharge:0,
  build:[256,256,256],
  mats:{"PLA":{d:1.24,g:10,fl:1},"PLA+":{d:1.24,g:12,fl:.95},"TPU":{d:1.21,g:20,fl:.22},"PETG":{d:1.27,g:15,fl:.65}},
  q:{fine:{h:.12,label:"0.12 mm · Fine"},std:{h:.2,label:"0.20 mm · Standard"},draft:{h:.28,label:"0.28 mm · Draft"}}};
@@ -572,13 +589,13 @@ function calc(){
   if(s[0]>bs[0]||s[1]>bs[1]||s[2]>bs[2])warn="This part is larger than our build volume ("+b.join(" × ")+" mm), so it would need splitting. Send it over and we will advise.";}
  if(manual>0)g=manual;
  $("warn").textContent=warn;renderReport(E);
- if(!(g>0)){$("price").textContent=M&&M.step?"Enter the weight to price":"No price yet";$("note").textContent=M&&M.step?"The volume of this STEP file could not be read automatically here. Type the part weight from your CAD mass properties, or export an STL and drop that in instead.":"Load a file or type a weight to see a price.";$("lines").innerHTML="";$("send").style.cssText="opacity:.4;pointer-events:none";return}
+ if(!(g>0)){$("price").textContent=M&&M.step?"Enter the weight to price":"No price yet";$("note").textContent=M&&M.step?"The volume of this STEP file could not be read automatically here. Type the part weight from your CAD mass properties, or export an STL and drop that in instead.":"Load a file or type a weight to see a price.";$("lines").innerHTML="";SENDOK=false;updateSend();return}
  var tw=g*qty,bw=Math.max(tw,RATE.minGrams),matC=bw*mat.g,del=$("ship").value==="delivery",total=matC;
  $("price").textContent=fmt(total)+(del?" + delivery fee":"");
  $("lines").innerHTML="<tr><td>Part weight</td><td>"+g.toFixed(2)+" g each</td></tr>"+(M&&!M.step&&!(manual>0)?"<tr><td>Model volume (solid)</td><td>"+wg.toFixed(2)+" cm³</td></tr><tr><td>Printed material"+(E?" (walls, skins, infill)":" at "+$("inf").selectedOptions[0].text+" infill")+"</td><td>"+ig.toFixed(2)+" cm³</td></tr>"+(E?"<tr><td>Estimated print time</td><td>"+hm(E.t)+" each</td></tr>":""):"")+(bw>tw?"<tr><td>Minimum print weight applied</td><td>billed as "+bw+" g</td></tr>":"")+"<tr><td>Material ("+ms.value+", "+mat.d+" g/cm³ × "+RATE.currency+" "+mat.g.toFixed(2)+"/g)</td><td>"+fmt(matC)+"</td></tr>"+"<tr><td><b>Total"+(del?" + delivery fee":"")+"</b></td><td><b>"+fmt(total)+(del?" + delivery fee":"")+"</b></td></tr>";
  $("note").textContent=M?"Price is the material cost only (weight × rate, minimum "+RATE.minGrams+" g per order). Weight comes from slicing your file in the browser (walls, top and bottom layers, infill), so we confirm the final price once we slice it ourselves.":"Based on the weight you typed.";
- var body="Hi Kubik3D team,%0D%0A%0D%0AI would like a quote.%0D%0AFile: "+encodeURIComponent(fileName||"(none, weight typed)")+"%0D%0AMaterial: "+ms.value+"%0D%0AQuality: "+$("q").selectedOptions[0].text+"%0D%0AInfill: "+$("inf").selectedOptions[0].text+"%0D%0AWall loops: "+$("wl").value+"%0D%0ASupports: "+$("sup").selectedOptions[0].text+(E?"%0D%0AEstimated weight: "+E.g.toFixed(1)+" g each":"")+(ORI?"%0D%0AOrientation: a chosen face laid on the bed":"")+"%0D%0AQuantity: "+qty+"%0D%0AHandover: "+$("ship").selectedOptions[0].text+"%0D%0AEstimate: "+encodeURIComponent(fmt(total)+(del?" + delivery fee":""))+"%0D%0A%0D%0A(I will attach my model file to this email.)";
- var a=$("send");a.href="mailto:"+RATE.email+"?subject="+encodeURIComponent("3D print quote request")+"&body="+body;a.style.cssText=""}
+ var body="Hi Kubik3D team,%0D%0A%0D%0AI would like a quote.%0D%0AFile: "+encodeURIComponent(fileName||"(none, weight typed)")+"%0D%0AMaterial: "+ms.value+"%0D%0AQuality: "+$("q").selectedOptions[0].text+"%0D%0AInfill: "+$("inf").selectedOptions[0].text+"%0D%0AWall loops: "+$("wl").value+"%0D%0ASupports: "+$("sup").selectedOptions[0].text+(E?"%0D%0AEstimated weight: "+E.g.toFixed(1)+" g each":"")+(ORI?"%0D%0AOrientation: a chosen face laid on the bed":"")+"%0D%0AQuantity: "+qty+"%0D%0AHandover: "+$("ship").selectedOptions[0].text+"%0D%0AWhatsApp: "+encodeURIComponent(waValid()?waFull():"(not given)")+"%0D%0AEstimate: "+encodeURIComponent(fmt(total)+(del?" + delivery fee":""))+"%0D%0A%0D%0A(I will attach my model file to this email.)";
+ var a=$("send");a.href="mailto:"+RATE.email+"?subject="+encodeURIComponent("3D print quote request")+"&body="+body;SENDOK=true;updateSend()}
 function load(f){if(!f)return;fileName=f.name;var r=new FileReader();r.onload=function(){var fin=function(m){
  if(!m){M=null;if(window.KView)KView.clear();$("stats").hidden=true;$("warn").textContent="We could not read that file. Try STL, OBJ or STEP, or type the weight below.";calc();return}
  M=m;CAL=1;m.raw=m.tris;ROT=[1,0,0,0,1,0,0,0,1];ORI=false;$("cal").value="";$("calMsg").textContent="";if(m.tris&&!m.step)$("warn").textContent="Slicing…";setTimeout(function(){if(m.tris&&!m.step){try{m.sl=prep(m.tris)}catch(e){m.sl=null}$("warn").textContent=""}if(window.KView)KView.setModel(m);var st=$("stats");st.hidden=false;st.innerHTML="<div>Size<b>"+m.size.map(function(x){return x.toFixed(0)}).join(" × ")+" mm</b></div><div>Volume<b>"+(m.step?"n/a":(m.vol/1000).toFixed(1)+" cm³")+"</b></div><div>File<b>"+f.name.slice(0,14)+"</b></div>";calc()},30)};if(/\.(step|stp)$/i.test(f.name)){$("warn").textContent="Reading STEP file…";stepMesh(r.result).then(function(t){fin(parse(null,f.name,t))},function(){fin(stepInfo(r.result))})}else fin(parse(r.result,f.name))};r.readAsArrayBuffer(f)}
@@ -586,6 +603,27 @@ $("file").onchange=function(e){load(e.target.files[0])};
 var d=$("drop");d.onclick=function(){$("file").click()};
 d.ondragover=function(e){e.preventDefault()};d.ondrop=function(e){e.preventDefault();load(e.dataTransfer.files[0])};
 ["mat","q","inf","wl","sup","qty","wt","ship"].forEach(function(i){$(i).oninput=calc;$(i).onchange=calc});
+
+/* ---- WhatsApp phone field ---- */
+var CCS=[["LK","Sri Lanka","94",9],["AF","Afghanistan","93",11],["AL","Albania","355",11],["DZ","Algeria","213",11],["AS","American Samoa","1",11],["AD","Andorra","376",11],["AO","Angola","244",11],["AI","Anguilla","1",11],["AG","Antigua and Barbuda","1",11],["AR","Argentina","54",11],["AM","Armenia","374",11],["AW","Aruba","297",11],["AU","Australia","61",11],["AT","Austria","43",11],["AZ","Azerbaijan","994",11],["BS","Bahamas","1",11],["BH","Bahrain","973",11],["BD","Bangladesh","880",11],["BB","Barbados","1",11],["BY","Belarus","375",11],["BE","Belgium","32",11],["BZ","Belize","501",11],["BJ","Benin","229",11],["BM","Bermuda","1",11],["BT","Bhutan","975",11],["BO","Bolivia","591",11],["BA","Bosnia and Herzegovina","387",11],["BW","Botswana","267",11],["BR","Brazil","55",11],["IO","British Indian Ocean Territory","246",11],["VG","British Virgin Islands","1",11],["BN","Brunei","673",11],["BG","Bulgaria","359",11],["BF","Burkina Faso","226",11],["BI","Burundi","257",11],["KH","Cambodia","855",11],["CM","Cameroon","237",11],["CA","Canada","1",11],["CV","Cape Verde","238",11],["BQ","Caribbean Netherlands","599",11],["KY","Cayman Islands","1",11],["CF","Central African Republic","236",11],["TD","Chad","235",11],["CL","Chile","56",11],["CN","China","86",11],["CX","Christmas Island","61",11],["CC","Cocos (Keeling) Islands","61",11],["CO","Colombia","57",11],["KM","Comoros","269",11],["CD","Congo (DR)","243",11],["CG","Congo (Republic)","242",11],["CK","Cook Islands","682",11],["CR","Costa Rica","506",11],["HR","Croatia","385",11],["CU","Cuba","53",11],["CW","Curaçao","599",11],["CY","Cyprus","357",11],["CZ","Czech Republic","420",11],["CI","Côte d'Ivoire","225",11],["DK","Denmark","45",11],["DJ","Djibouti","253",11],["DM","Dominica","1",11],["DO","Dominican Republic","1",11],["EC","Ecuador","593",11],["EG","Egypt","20",11],["SV","El Salvador","503",11],["GQ","Equatorial Guinea","240",11],["ER","Eritrea","291",11],["EE","Estonia","372",11],["SZ","Eswatini","268",11],["ET","Ethiopia","251",11],["FK","Falkland Islands","500",11],["FO","Faroe Islands","298",11],["FJ","Fiji","679",11],["FI","Finland","358",11],["FR","France","33",11],["GF","French Guiana","594",11],["PF","French Polynesia","689",11],["GA","Gabon","241",11],["GM","Gambia","220",11],["GE","Georgia","995",11],["DE","Germany","49",11],["GH","Ghana","233",11],["GI","Gibraltar","350",11],["GR","Greece","30",11],["GL","Greenland","299",11],["GD","Grenada","1",11],["GP","Guadeloupe","590",11],["GU","Guam","1",11],["GT","Guatemala","502",11],["GG","Guernsey","44",11],["GN","Guinea","224",11],["GW","Guinea-Bissau","245",11],["GY","Guyana","592",11],["HT","Haiti","509",11],["HN","Honduras","504",11],["HK","Hong Kong","852",11],["HU","Hungary","36",11],["IS","Iceland","354",11],["IN","India","91",11],["ID","Indonesia","62",11],["IR","Iran","98",11],["IQ","Iraq","964",11],["IE","Ireland","353",11],["IM","Isle of Man","44",11],["IL","Israel","972",11],["IT","Italy","39",11],["JM","Jamaica","1",11],["JP","Japan","81",11],["JE","Jersey","44",11],["JO","Jordan","962",11],["KZ","Kazakhstan","7",11],["KE","Kenya","254",11],["KI","Kiribati","686",11],["XK","Kosovo","383",11],["KW","Kuwait","965",11],["KG","Kyrgyzstan","996",11],["LA","Laos","856",11],["LV","Latvia","371",11],["LB","Lebanon","961",11],["LS","Lesotho","266",11],["LR","Liberia","231",11],["LY","Libya","218",11],["LI","Liechtenstein","423",11],["LT","Lithuania","370",11],["LU","Luxembourg","352",11],["MO","Macau","853",11],["MG","Madagascar","261",11],["MW","Malawi","265",11],["MY","Malaysia","60",11],["MV","Maldives","960",11],["ML","Mali","223",11],["MT","Malta","356",11],["MH","Marshall Islands","692",11],["MQ","Martinique","596",11],["MR","Mauritania","222",11],["MU","Mauritius","230",11],["YT","Mayotte","262",11],["MX","Mexico","52",11],["FM","Micronesia","691",11],["MD","Moldova","373",11],["MC","Monaco","377",11],["MN","Mongolia","976",11],["ME","Montenegro","382",11],["MS","Montserrat","1",11],["MA","Morocco","212",11],["MZ","Mozambique","258",11],["MM","Myanmar","95",11],["NA","Namibia","264",11],["NR","Nauru","674",11],["NP","Nepal","977",11],["NL","Netherlands","31",11],["NC","New Caledonia","687",11],["NZ","New Zealand","64",11],["NI","Nicaragua","505",11],["NE","Niger","227",11],["NG","Nigeria","234",11],["NU","Niue","683",11],["NF","Norfolk Island","672",11],["KP","North Korea","850",11],["MK","North Macedonia","389",11],["MP","Northern Mariana Islands","1",11],["NO","Norway","47",11],["OM","Oman","968",11],["PK","Pakistan","92",11],["PW","Palau","680",11],["PS","Palestine","970",11],["PA","Panama","507",11],["PG","Papua New Guinea","675",11],["PY","Paraguay","595",11],["PE","Peru","51",11],["PH","Philippines","63",11],["PL","Poland","48",11],["PT","Portugal","351",11],["PR","Puerto Rico","1",11],["QA","Qatar","974",11],["RO","Romania","40",11],["RU","Russia","7",11],["RW","Rwanda","250",11],["RE","Réunion","262",11],["BL","Saint Barthélemy","590",11],["SH","Saint Helena","290",11],["KN","Saint Kitts and Nevis","1",11],["LC","Saint Lucia","1",11],["MF","Saint Martin","590",11],["PM","Saint Pierre and Miquelon","508",11],["VC","Saint Vincent and the Grenadines","1",11],["WS","Samoa","685",11],["SM","San Marino","378",11],["SA","Saudi Arabia","966",11],["SN","Senegal","221",11],["RS","Serbia","381",11],["SC","Seychelles","248",11],["SL","Sierra Leone","232",11],["SG","Singapore","65",11],["SX","Sint Maarten","1",11],["SK","Slovakia","421",11],["SI","Slovenia","386",11],["SB","Solomon Islands","677",11],["SO","Somalia","252",11],["ZA","South Africa","27",11],["KR","South Korea","82",11],["SS","South Sudan","211",11],["ES","Spain","34",11],["SD","Sudan","249",11],["SR","Suriname","597",11],["SJ","Svalbard and Jan Mayen","47",11],["SE","Sweden","46",11],["CH","Switzerland","41",11],["SY","Syria","963",11],["ST","São Tomé and Príncipe","239",11],["TW","Taiwan","886",11],["TJ","Tajikistan","992",11],["TZ","Tanzania","255",11],["TH","Thailand","66",11],["TL","Timor-Leste","670",11],["TG","Togo","228",11],["TK","Tokelau","690",11],["TO","Tonga","676",11],["TT","Trinidad and Tobago","1",11],["TN","Tunisia","216",11],["TM","Turkmenistan","993",11],["TC","Turks and Caicos Islands","1",11],["TV","Tuvalu","688",11],["TR","Türkiye","90",11],["UG","Uganda","256",11],["UA","Ukraine","380",11],["AE","United Arab Emirates","971",11],["GB","United Kingdom","44",11],["US","United States","1",11],["UY","Uruguay","598",11],["VI","US Virgin Islands","1",11],["UZ","Uzbekistan","998",11],["VU","Vanuatu","678",11],["VA","Vatican City","39",11],["VE","Venezuela","58",11],["VN","Vietnam","84",11],["WF","Wallis and Futuna","681",11],["EH","Western Sahara","212",11],["YE","Yemen","967",11],["ZM","Zambia","260",11],["ZW","Zimbabwe","263",11],["AX","Åland Islands","358",11]];
+function flag(c){return String.fromCodePoint.apply(null,c.split("").map(function(x){return 127397+x.charCodeAt(0)}))}
+(function(){var sel=$("cc");CCS.forEach(function(c,i){var o=document.createElement("option");o.value=i;o.textContent=flag(c[0])+" "+c[1]+" (+"+c[2]+")";sel.appendChild(o)});sel.value=0})();
+function ccNow(){return CCS[+$("cc").value]}
+function waDigits(){var c=ccNow(),d=$("wa").value.replace(/\D/g,"");if(d.indexOf(c[2])===0&&d.length>c[3])d=d.slice(c[2].length);d=d.replace(/^0+/,"");return d}
+function waFmt(d){return d.replace(/(\d{2})(\d{3})(\d{0,4}).*/,function(m,a,b,c){return a+" "+b+(c?" "+c:"")}).trim()}
+function waValid(){var c=ccNow(),d=waDigits();return c[0]==="LK"?d.length===9:(d.length>=6&&d.length<=13)}
+function waFull(){return "+"+ccNow()[2]+" "+waDigits()}
+function waMsg(err){var m=$("waMsg");if(err){m.className="phone-msg err";m.textContent=ccNow()[0]==="LK"?"Enter a valid Sri Lankan number, e.g. 77 123 4567.":"Enter a valid WhatsApp number.";$("phone").classList.add("bad")}else{m.className="phone-msg";m.textContent="Required. We will confirm your quote on WhatsApp.";$("phone").classList.remove("bad")}}
+$("cc").onchange=function(){var c=ccNow();$("ccFl").textContent=flag(c[0]);$("ccCd").textContent="+"+c[2];waMsg(false);calc();updateSend()};
+$("wa").oninput=function(){var d=waDigits();var el=$("wa");el.value=ccNow()[0]==="LK"?waFmt(d):d;if($("phone").classList.contains("bad")&&waValid())waMsg(false);calc();updateSend()};
+var SENDOK=false;
+function updateSend(){var a=$("send"),ok=SENDOK&&!!M&&waValid(),h=$("sendHint"),miss=[];
+ if(!M)miss.push("your 3D model");if(!waValid())miss.push("your WhatsApp number");
+ a.style.cssText=ok?"":"opacity:.4;pointer-events:none";a.setAttribute("aria-disabled",ok?"false":"true");
+ if(ok){h.className="note ok";h.textContent="\u2713 Ready to send."}else{h.className="note";h.textContent="\uD83D\uDD12 Add "+(miss.length?miss.join(" and "):"your model weight")+" to unlock this button."}}
+$("wa").onblur=function(){if($("wa").value.trim()&&!waValid())waMsg(true)};
+window.addEventListener("dragover",function(e){e.preventDefault()});window.addEventListener("drop",function(e){e.preventDefault()});
+$("send").addEventListener("click",function(e){if(!waValid()){e.preventDefault();waMsg(true);$("wa").focus()}});
 
 $("cal").oninput=function(){var v=+$("cal").value;if(M&&M.sl&&v>0){var o=sliceOpts(),c=CAL;CAL=1;var raw=estimate(M.sl,o).g;CAL=v/raw;$("calMsg").textContent="Correction ×"+CAL.toFixed(2)+" applied to weight, length, cost and time."}else{CAL=1;$("calMsg").textContent=v>0?"Load a file first.":""}calc()};
 $("calClr").onclick=function(){$("cal").value="";CAL=1;$("calMsg").textContent="";calc()};
@@ -822,9 +860,7 @@ $("calClr").onclick=function(){$("cal").value="";CAL=1;$("calMsg").textContent="
     need();if(keep){go({tx:BX/2,ty:BY/2,tz:s[2]/2,dist:cam.dist,az:cam.az,el:cam.el})}else fit()},30)},
   clear:function(){setLay(false);setLayers(false);freeModel();label("Print bed "+BX+" × "+BY+" mm");if(empty)empty.style.display="";need()}
  };
- /* drop a file straight onto the viewer */
- if(box){box.addEventListener("dragover",function(e){e.preventDefault();box.classList.add("drag")});box.addEventListener("dragleave",function(){box.classList.remove("drag")});
-  box.addEventListener("drop",function(e){e.preventDefault();box.classList.remove("drag");if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])})}
+ /* the upload box below is the only place to add a file */
  need();
 })();
 
